@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberAudit Pro — Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0a0e1a;
+      --bg-card: #0f1629;
+      --bg-panel: #111827;
+      --accent-cyan: #00d4ff;
+      --accent-green: #00ff88;
+      --accent-red: #ff4444;
+      --accent-orange: #ff8c00;
+      --accent-yellow: #ffd700;
+      --border-color: #1e2d45;
+      --text-primary: #e2e8f0;
+      --text-muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-primary);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    .navbar-cyber {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .navbar-brand-cyber {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.3rem; font-weight: 700;
+      color: var(--accent-cyan); text-decoration: none;
+    }
+    .navbar-brand-cyber i { font-size: 1.5rem; }
+    .nav-pills-cyber { display: flex; gap: 4px; }
+    .nav-pill { 
+      padding: 6px 16px; border-radius: 6px; cursor: pointer;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-muted); font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .nav-pill:hover { border-color: var(--border-color); color: var(--text-primary); }
+    .nav-pill.active { background: rgba(0, 212, 255, 0.1); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .system-time { color: var(--text-muted); font-size: 0.8rem; font-family: monospace; }
+
+    /* ── LAYOUT ── */
+    .main-container { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    /* ── CARDS ── */
+    .cyber-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .cyber-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .cyber-card-title {
+      font-size: 0.9rem; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── STAT WIDGETS ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--card-accent, var(--accent-cyan));
+    }
+    .stat-value { font-size: 2rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 2.5rem; opacity: 0.06; }
+
+    /* ── RISK METER ── */
+    .risk-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 0.9rem;
+    }
+    .risk-clean { background: rgba(0,255,136,.12); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .risk-low { background: rgba(0,255,136,.08); color: #6ee7b7; border: 1px solid #6ee7b7; }
+    .risk-medium { background: rgba(255,200,0,.1); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+    .risk-high { background: rgba(255,140,0,.12); color: var(--accent-orange); border: 1px solid var(--accent-orange); }
+    .risk-critical { background: rgba(255,68,68,.12); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+    /* ── SEVERITY BADGES ── */
+    .sev { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }
+    .sev-critical { background: rgba(255,68,68,.2); color: #ff6b6b; }
+    .sev-high { background: rgba(255,140,0,.2); color: var(--accent-orange); }
+    .sev-medium { background: rgba(255,215,0,.2); color: var(--accent-yellow); }
+    .sev-low { background: rgba(0,212,255,.2); color: var(--accent-cyan); }
+    .sev-clean { background: rgba(0,255,136,.2); color: var(--accent-green); }
+
+    /* ── TABLES ── */
+    .cyber-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .cyber-table th {
+      padding: 10px 12px; text-align: left;
+      color: var(--text-muted); font-weight: 600;
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .cyber-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(30,45,69,.5);
+      vertical-align: middle;
+    }
+    .cyber-table tr:hover td { background: rgba(0,212,255,.03); }
+    .mono { font-family: monospace; font-size: 0.8rem; color: #94a3b8; }
+
+    /* ── BUTTONS ── */
+    .btn-cyber {
+      padding: 8px 16px; border-radius: 6px; border: none;
+      font-size: 0.83rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .btn-primary-cyber { background: rgba(0,212,255,.15); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); }
+    .btn-primary-cyber:hover { background: rgba(0,212,255,.25); }
+    .btn-danger-cyber { background: rgba(255,68,68,.15); color: var(--accent-red); border: 1px solid var(--accent-red); }
+    .btn-danger-cyber:hover { background: rgba(255,68,68,.25); }
+    .btn-success-cyber { background: rgba(0,255,136,.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .btn-success-cyber:hover { background: rgba(0,255,136,.25); }
+    .btn-warning-cyber { background: rgba(255,215,0,.15); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+    .btn-warning-cyber:hover { background: rgba(255,215,0,.25); }
+    .btn-sm-cyber { padding: 4px 10px; font-size: 0.75rem; }
+
+    /* ── PROGRESS ── */
+    .scan-progress-bar {
+      width: 100%; height: 4px; background: var(--border-color);
+      border-radius: 2px; overflow: hidden; margin-top: 8px;
+    }
+    .scan-progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+      transition: width 0.5s ease;
+      border-radius: 2px;
+    }
+
+    /* ── FORMS ── */
+    .cyber-input {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-primary);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    .cyber-input:focus { outline: none; border-color: var(--accent-cyan); }
+    .cyber-label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    /* ── LOG ── */
+    .log-container {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace; font-size: 0.78rem;
+      max-height: 300px; overflow-y: auto;
+      color: #94a3b8;
+    }
+    .log-entry.SUCCESS { color: var(--accent-green); }
+    .log-entry.ERROR { color: var(--accent-red); }
+    .log-entry.WARNING { color: var(--accent-yellow); }
+
+    /* ── PULSE ANIMATION ── */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .pulse-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--accent-green);
+      animation: pulse-dot 1.5s infinite;
+    }
+    .pulse-dot.scanning { background: var(--accent-cyan); }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center; padding: 40px;
+      color: var(--text-muted);
+    }
+    .empty-state i { font-size: 3rem; margin-bottom: 12px; opacity: 0.3; }
+
+    /* ── GRID HELPERS ── */
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .g2, .g3 { grid-template-columns: 1fr; } }
+
+    /* ── MODAL ── */
+    .cyber-modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.7); z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .cyber-modal-overlay.open { display: flex; }
+    .cyber-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px; padding: 24px;
+      max-width: 600px; width: 90%; max-height: 80vh;
+      overflow-y: auto;
+    }
+    .cyber-modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--accent-cyan); }
+    .detail-row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 0.83rem; }
+    .detail-key { color: var(--text-muted); min-width: 120px; flex-shrink: 0; }
+    .detail-val { color: var(--text-primary); word-break: break-all; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-dark); }
+    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar-cyber">
+  <a class="navbar-brand-cyber" href="#">
+    <i class="fas fa-shield-halved"></i> CyberAudit <span style="color:#64748b;font-weight:400">Pro</span>
+  </a>
+  <div class="nav-pills-cyber">
+    <div class="nav-pill active" onclick="switchView('overview')"><i class="fas fa-chart-pie"></i> Resumen</div>
+    <div class="nav-pill" onclick="switchView('processes')"><i class="fas fa-microchip"></i> Procesos</div>
+    <div class="nav-pill" onclick="switchView('network')"><i class="fas fa-network-wired"></i> Red</div>
+    <div class="nav-pill" onclick="switchView('files')"><i class="fas fa-folder-open"></i> Archivos</div>
+    <div class="nav-pill" onclick="switchView('email')"><i class="fas fa-envelope"></i> Email</div>
+    <div class="nav-pill" onclick="switchView('quarantine')"><i class="fas fa-box"></i> Cuarentena</div>
+    <div class="nav-pill" onclick="switchView('log')"><i class="fas fa-scroll"></i> Log</div>
+  </div>
+  <div class="system-time" id="clock"></div>
+</nav>
+
+<!-- SCAN BAR -->
+<div style="background:var(--bg-panel); border-bottom:1px solid var(--border-color); padding:10px 24px;">
+  <div style="max-width:1600px; margin:0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+    <button class="btn-cyber btn-primary-cyber" onclick="startSystemScan()" id="btnScan">
+      <i class="fas fa-search"></i> Escanear Sistema
+    </button>
+    <button class="btn-cyber btn-warning-cyber" onclick="generateReport()" id="btnReport">
+      <i class="fas fa-file-export"></i> Generar Reporte
+    </button>
+    <button class="btn-cyber btn-danger-cyber" onclick="clearResults()">
+      <i class="fas fa-trash"></i> Borrar Resultados
+    </button>
+    <div style="flex:1; min-width:200px;">
+      <div style="display:flex; align-items:center; gap:8px; font-size:0.82rem;">
+        <span class="pulse-dot" id="statusDot"></span>
+        <span id="statusMsg" style="color:var(--text-muted);">Listo para escanear</span>
+      </div>
+      <div class="scan-progress-bar">
+        <div class="scan-progress-fill" id="progressBar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-container">
+
+  <!-- ══ OVERVIEW ══ -->
+  <div id="view-overview" class="section-view active">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card" style="--card-accent:var(--accent-cyan);">
+        <div class="stat-value" id="st-score" style="color:var(--accent-cyan)">—</div>
+        <div class="stat-label">Puntuación de Riesgo</div>
+        <i class="fas fa-chart-line stat-icon" style="color:var(--accent-cyan)"></i>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--accent-red);">
+        <div class="stat-value" id="st-proc" style="color:var(--accent-red)">—</div>
+        <div class="stat-label">Procesos Sospechosos</div>
+        <i class="fas fa-microchip stat-icon" style="color:var(--accent-red)"></i>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--accent-orange);">
+        <div class="stat-value" id="st-net" style="color:var(--accent-orange)">—</div>
+        <div class="stat-label">Conexiones Anómalas</div>
+        <i class="fas fa-network-wired stat-icon" style="color:var(--accent-orange)"></i>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--accent-yellow);">
+        <div class="stat-value" id="st-files" style="color:var(--accent-yellow)">—</div>
+        <div class="stat-label">Archivos Sospechosos</div>
+        <i class="fas fa-file-exclamation stat-icon" style="color:var(--accent-yellow)"></i>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--accent-green);">
+        <div class="stat-value" id="st-procs-total" style="color:var(--accent-green)">—</div>
+        <div class="stat-label">Procesos Totales</div>
+        <i class="fas fa-list stat-icon" style="color:var(--accent-green)"></i>
+      </div>
+      <div class="stat-card" style="--card-accent:#8b5cf6;">
+        <div class="stat-value" id="st-emails" style="color:#8b5cf6">—</div>
+        <div class="stat-label">Emails Sospechosos</div>
+        <i class="fas fa-envelope-open stat-icon" style="color:#8b5cf6"></i>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="cyber-card">
+        <div class="cyber-card-header">
+          <div class="cyber-card-title"><i class="fas fa-gauge-high"></i> Nivel de Riesgo Global</div>
+        </div>
+        <div style="text-align:center; padding:20px 0;" id="riskDisplay">
+          <div style="color:var(--text-muted); font-size:0.85rem;">Ejecuta un escaneo para ver el nivel de riesgo</div>
+        </div>
+      </div>
+      <div class="cyber-card">
+        <div class="cyber-card-header">
+          <div class="cyber-card-title"><i class="fas fa-info-circle"></i> Información del Sistema</div>
+        </div>
+        <div id="sysInfo">
+          <div class="empty-state" style="padding:20px;">
+            <i class="fas fa-server"></i>
+            <div>Sin datos del sistema</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-triangle-exclamation"></i> Hallazgos Críticos</div>
+      </div>
+      <div id="criticalFindings">
+        <div class="empty-state"><i class="fas fa-shield-check"></i><div>Sin hallazgos — ejecuta un escaneo</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROCESSES ══ -->
+  <div id="view-processes" class="section-view">
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-microchip"></i> Procesos Sospechosos</div>
+        <span id="proc-count" style="font-size:0.8rem; color:var(--text-muted);"></span>
+      </div>
+      <div id="processTable">
+        <div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo del sistema</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NETWORK ══ -->
+  <div id="view-network" class="section-view">
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-network-wired"></i> Conexiones Sospechosas</div>
+      </div>
+      <div id="networkTable">
+        <div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo del sistema</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FILES ══ -->
+  <div id="view-files" class="section-view">
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-folder-open"></i> Archivos Sospechosos</div>
+      </div>
+      <div id="filesTable">
+        <div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo del sistema</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ EMAIL ══ -->
+  <div id="view-email" class="section-view">
+    <div class="g2" style="margin-bottom:16px;">
+      <div class="cyber-card">
+        <div class="cyber-card-title" style="margin-bottom:14px;"><i class="fas fa-server"></i> Configuración IMAP</div>
+        <div class="g2" style="gap:10px; margin-bottom:10px;">
+          <div>
+            <label class="cyber-label">Servidor IMAP</label>
+            <input class="cyber-input" id="email-host" placeholder="imap.gmail.com" />
+          </div>
+          <div>
+            <label class="cyber-label">Puerto</label>
+            <input class="cyber-input" id="email-port" type="number" value="993" />
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="cyber-label">Usuario / Email</label>
+          <input class="cyber-input" id="email-user" placeholder="usuario@empresa.com" />
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="cyber-label">Contraseña</label>
+          <input class="cyber-input" id="email-pass" type="password" placeholder="••••••••" />
+        </div>
+        <div class="g2" style="gap:10px; margin-bottom:14px;">
+          <div>
+            <label class="cyber-label">Carpeta</label>
+            <input class="cyber-input" id="email-folder" value="INBOX" />
+          </div>
+          <div>
+            <label class="cyber-label">Máx. emails</label>
+            <input class="cyber-input" id="email-max" type="number" value="50" />
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+          <input type="checkbox" id="email-ssl" checked style="accent-color:var(--accent-cyan);" />
+          <label for="email-ssl" style="font-size:0.83rem;">Usar SSL/TLS</label>
+        </div>
+        <button class="btn-cyber btn-primary-cyber" onclick="scanEmails()">
+          <i class="fas fa-envelope-open-text"></i> Analizar Correos
+        </button>
+      </div>
+      <div class="cyber-card">
+        <div class="cyber-card-title" style="margin-bottom:14px;"><i class="fas fa-shield-halved"></i> Qué se detecta</div>
+        <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.8;">
+          <div>🔴 Spoofing (SPF/DKIM/DMARC fail)</div>
+          <div>🔴 Adjuntos ejecutables peligrosos (.exe, .vbs, .ps1…)</div>
+          <div>🟠 URLs con typosquatting o dominios maliciosos</div>
+          <div>🟠 Reply-To diferente al remitente (redirección)</div>
+          <div>🟡 Palabras clave de ingeniería social</div>
+          <div>🟡 URLs con IP en lugar de dominio</div>
+          <div>🟡 TLDs gratuitos asociados a phishing (.tk, .ml…)</div>
+          <div>🔵 Encoding excesivo en URLs (ofuscación)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-envelope-open"></i> Resultados del Análisis</div>
+        <span id="email-summary" style="font-size:0.8rem; color:var(--text-muted);"></span>
+      </div>
+      <div id="emailTable">
+        <div class="empty-state"><i class="fas fa-envelope"></i><div>Configura y ejecuta el análisis de correo</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUARANTINE ══ -->
+  <div id="view-quarantine" class="section-view">
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-box"></i> Archivos en Cuarentena</div>
+        <button class="btn-cyber btn-primary-cyber btn-sm-cyber" onclick="loadQuarantine()">
+          <i class="fas fa-rotate"></i> Actualizar
+        </button>
+      </div>
+      <div id="quarantineList">
+        <div class="empty-state"><i class="fas fa-box-open"></i><div>Cuarentena vacía</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LOG ══ -->
+  <div id="view-log" class="section-view">
+    <div class="cyber-card">
+      <div class="cyber-card-header">
+        <div class="cyber-card-title"><i class="fas fa-scroll"></i> Log de Auditoría</div>
+        <button class="btn-cyber btn-primary-cyber btn-sm-cyber" onclick="loadLog()">
+          <i class="fas fa-rotate"></i> Actualizar
+        </button>
+      </div>
+      <div class="log-container" id="logContainer">
+        <div style="color:var(--text-muted);">Sin entradas en el log.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main-container -->
+
+<!-- DETAIL MODAL -->
+<div class="cyber-modal-overlay" id="detailModal" onclick="closeModal(event)">
+  <div class="cyber-modal">
+    <div class="cyber-modal-title" id="modalTitle">Detalle</div>
+    <div id="modalContent"></div>
+    <div style="margin-top:16px; text-align:right;">
+      <button class="btn-cyber btn-primary-cyber" onclick="closeModalDirect()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  ESTADO GLOBAL
+// ─────────────────────────────────────────────
+let scanData = null;
+let emailData = null;
+let pollingInterval = null;
+
+// ─────────────────────────────────────────────
+//  NAV
+// ─────────────────────────────────────────────
+function switchView(name) {
+  document.querySelectorAll('.section-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'quarantine') loadQuarantine();
+  if (name === 'log') loadLog();
+}
+
+// ─────────────────────────────────────────────
+//  CLOCK
+// ─────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleDateString('es-MX') + ' ' + now.toLocaleTimeString('es-MX');
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ─────────────────────────────────────────────
+//  SCAN SYSTEM
+// ─────────────────────────────────────────────
+async function startSystemScan() {
+  const btn = document.getElementById('btnScan');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Escaneando...';
+  document.getElementById('statusDot').classList.add('scanning');
+
+  try {
+    const r = await fetch('/api/scan/start', { method: 'POST' });
+    if (r.status === 409) {
+      showToast('Ya hay un escaneo en progreso', 'warning'); return;
+    }
+    startPolling();
+  } catch(e) {
+    showToast('Error al iniciar escaneo: ' + e.message, 'error');
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-search"></i> Escanear Sistema';
+  }
+}
+
+function startPolling() {
+  if (pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(async () => {
+    const r = await fetch('/api/scan/status');
+    const st = await r.json();
+
+    document.getElementById('statusMsg').textContent = st.status_msg;
+    document.getElementById('progressBar').style.width = st.progress + '%';
+
+    if (!st.running) {
+      clearInterval(pollingInterval);
+      document.getElementById('statusDot').classList.remove('scanning');
+      const btn = document.getElementById('btnScan');
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-search"></i> Escanear Sistema';
+
+      if (st.has_results) {
+        const res = await fetch('/api/scan/results');
+        scanData = await res.json();
+        renderAll();
+        showToast('Escaneo completado', 'success');
+      }
+    }
+  }, 1000);
+}
+
+// ─────────────────────────────────────────────
+//  EMAIL SCAN
+// ─────────────────────────────────────────────
+async function scanEmails() {
+  const body = {
+    host: document.getElementById('email-host').value.trim(),
+    port: parseInt(document.getElementById('email-port').value),
+    username: document.getElementById('email-user').value.trim(),
+    password: document.getElementById('email-pass').value,
+    folder: document.getElementById('email-folder').value,
+    max_emails: parseInt(document.getElementById('email-max').value),
+    use_ssl: document.getElementById('email-ssl').checked,
+  };
+
+  if (!body.host || !body.username || !body.password) {
+    showToast('Completa host, usuario y contraseña', 'warning'); return;
+  }
+
+  document.getElementById('statusDot').classList.add('scanning');
+  document.getElementById('statusMsg').textContent = 'Conectando al servidor de correo...';
+
+  const r = await fetch('/api/email/scan', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+  });
+
+  if (r.status === 409) { showToast('Escaneo en progreso', 'warning'); return; }
+  
+  startEmailPolling();
+}
+
+function startEmailPolling() {
+  if (pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(async () => {
+    const r = await fetch('/api/scan/status');
+    const st = await r.json();
+    document.getElementById('statusMsg').textContent = st.status_msg;
+    document.getElementById('progressBar').style.width = st.progress + '%';
+
+    if (!st.running) {
+      clearInterval(pollingInterval);
+      document.getElementById('statusDot').classList.remove('scanning');
+      const res = await fetch('/api/email/results');
+      if (res.ok) {
+        emailData = await res.json();
+        renderEmailResults();
+        showToast('Análisis de email completado', 'success');
+      }
+    }
+  }, 1500);
+}
+
+// ─────────────────────────────────────────────
+//  RENDER ALL
+// ─────────────────────────────────────────────
+function renderAll() {
+  if (!scanData) return;
+  renderOverview();
+  renderProcesses();
+  renderNetwork();
+  renderFiles();
+}
+
+function severityBadge(s) {
+  return `<span class="sev sev-${s}">${s.toUpperCase()}</span>`;
+}
+
+function riskClass(level) {
+  const map = {'Limpio':'clean','Bajo':'low','Medio':'medium','Alto':'high','Crítico':'critical'};
+  return 'risk-' + (map[level] || 'low');
+}
+
+// ─── OVERVIEW ───
+function renderOverview() {
+  const d = scanData;
+  document.getElementById('st-score').textContent = d.risk_score;
+  document.getElementById('st-proc').textContent = d.summary.suspicious_processes;
+  document.getElementById('st-net').textContent = d.summary.suspicious_connections;
+  document.getElementById('st-files').textContent = d.summary.suspicious_files;
+  document.getElementById('st-procs-total').textContent = d.processes.total;
+  document.getElementById('st-emails').textContent = emailData ? (emailData.suspicious_count || 0) : '—';
+
+  document.getElementById('riskDisplay').innerHTML = `
+    <div class="risk-badge ${riskClass(d.risk_level)}" style="font-size:1.4rem; padding:16px 30px;">
+      <i class="fas fa-shield-halved"></i> ${d.risk_level}
+    </div>
+    <div style="margin-top:12px; color:var(--text-muted); font-size:0.82rem;">Score: ${d.risk_score} puntos</div>
+  `;
+
+  document.getElementById('sysInfo').innerHTML = `
+    <div class="detail-row"><span class="detail-key">Hostname</span><span class="detail-val mono">${d.hostname}</span></div>
+    <div class="detail-row"><span class="detail-key">Plataforma</span><span class="detail-val mono" style="font-size:0.75rem;">${d.platform}</span></div>
+    <div class="detail-row"><span class="detail-key">Escaneado</span><span class="detail-val">${d.timestamp}</span></div>
+    <div class="detail-row"><span class="detail-key">Procesos totales</span><span class="detail-val">${d.processes.total}</span></div>
+    <div class="detail-row"><span class="detail-key">Conexiones totales</span><span class="detail-val">${d.network.total || 0}</span></div>
+  `;
+
+  // Critical findings
+  const criticals = [
+    ...(d.processes.suspicious || []).filter(p => p.severity === 'critical').map(p => ({
+      icon: '🔴', text: `Proceso crítico: ${p.name} (PID ${p.pid})`, reason: p.reasons[0]
+    })),
+    ...(d.network.suspicious || []).filter(n => n.severity === 'critical').map(n => ({
+      icon: '🔴', text: `Conexión crítica: ${n.process} → ${n.remote_ip}:${n.remote_port}`, reason: n.reasons[0]
+    })),
+    ...(d.files.suspicious || []).filter(f => f.severity === 'high' || f.severity === 'critical').map(f => ({
+      icon: '🟠', text: `Archivo sospechoso: ${f.name}`, reason: f.reasons[0]
+    })),
+  ];
+
+  if (criticals.length === 0) {
+    document.getElementById('criticalFindings').innerHTML = `
+      <div class="empty-state" style="padding:24px;">
+        <i class="fas fa-shield-check" style="color:var(--accent-green);"></i>
+        <div style="color:var(--accent-green);">Sin hallazgos críticos</div>
+      </div>`;
+  } else {
+    document.getElementById('criticalFindings').innerHTML = criticals.map(c => `
+      <div style="display:flex; gap:10px; padding:10px; border-bottom:1px solid var(--border-color); align-items:flex-start;">
+        <span style="font-size:1.1rem;">${c.icon}</span>
+        <div>
+          <div style="font-size:0.85rem; font-weight:600;">${c.text}</div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">${c.reason}</div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+// ─── PROCESSES ───
+function renderProcesses() {
+  const procs = scanData?.processes?.suspicious || [];
+  document.getElementById('proc-count').textContent = `${procs.length} detectados`;
+
+  if (!procs.length) {
+    document.getElementById('processTable').innerHTML =
+      '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--accent-green)"></i><div>Sin procesos sospechosos</div></div>';
+    return;
+  }
+
+  document.getElementById('processTable').innerHTML = `
+    <table class="cyber-table">
+      <thead><tr>
+        <th>Proceso</th><th>PID</th><th>Usuario</th><th>CPU</th><th>RAM</th><th>Severidad</th><th>Razón Principal</th><th>Acciones</th>
+      </tr></thead>
+      <tbody>${procs.map(p => `
+        <tr>
+          <td><span class="mono">${p.name}</span></td>
+          <td class="mono">${p.pid}</td>
+          <td class="mono" style="font-size:0.75rem;">${p.user || 'N/A'}</td>
+          <td>${p.cpu}%</td>
+          <td>${p.memory}%</td>
+          <td>${severityBadge(p.severity)}</td>
+          <td style="max-width:250px; font-size:0.78rem; color:var(--text-muted);">${p.reasons[0]}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn-cyber btn-danger-cyber btn-sm-cyber" onclick="killProcess(${p.pid})">
+              <i class="fas fa-skull"></i> Terminar
+            </button>
+            <button class="btn-cyber btn-primary-cyber btn-sm-cyber" onclick="showProcessDetail(${JSON.stringify(p).replace(/"/g,'&quot;')})">
+              <i class="fas fa-info"></i>
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── NETWORK ───
+function renderNetwork() {
+  const conns = scanData?.network?.suspicious || [];
+
+  if (!conns.length) {
+    document.getElementById('networkTable').innerHTML =
+      '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--accent-green)"></i><div>Sin conexiones sospechosas</div></div>';
+    return;
+  }
+
+  document.getElementById('networkTable').innerHTML = `
+    <table class="cyber-table">
+      <thead><tr><th>Proceso</th><th>IP Remota</th><th>Puerto Remoto</th><th>Puerto Local</th><th>Estado</th><th>Severidad</th><th>Razón</th></tr></thead>
+      <tbody>${conns.map(c => `
+        <tr>
+          <td class="mono">${c.process}</td>
+          <td class="mono">${c.remote_ip}</td>
+          <td class="mono">${c.remote_port}</td>
+          <td class="mono">${c.local_port}</td>
+          <td><span style="font-size:0.75rem; color:var(--text-muted);">${c.status}</span></td>
+          <td>${severityBadge(c.severity)}</td>
+          <td style="font-size:0.78rem; color:var(--text-muted);">${c.reasons[0]}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── FILES ───
+function renderFiles() {
+  const files = scanData?.files?.suspicious || [];
+
+  if (!files.length) {
+    document.getElementById('filesTable').innerHTML =
+      '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--accent-green)"></i><div>Sin archivos sospechosos</div></div>';
+    return;
+  }
+
+  document.getElementById('filesTable').innerHTML = `
+    <table class="cyber-table">
+      <thead><tr><th>Archivo</th><th>Ruta</th><th>Tamaño</th><th>Modificado</th><th>Severidad</th><th>Razón</th><th>Acciones</th></tr></thead>
+      <tbody>${files.map(f => `
+        <tr>
+          <td class="mono">${f.name}</td>
+          <td class="mono" style="font-size:0.73rem; max-width:200px; word-break:break-all;">${f.path}</td>
+          <td>${f.size_kb} KB</td>
+          <td>${f.modified}</td>
+          <td>${severityBadge(f.severity)}</td>
+          <td style="font-size:0.78rem; color:var(--text-muted);">${f.reasons[0]}</td>
+          <td>
+            <button class="btn-cyber btn-warning-cyber btn-sm-cyber" onclick="quarantineFile('${f.path.replace(/'/g,"\\'")}')">
+              <i class="fas fa-box"></i> Cuarentena
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─── EMAIL RESULTS ───
+function renderEmailResults() {
+  if (!emailData) return;
+
+  if (emailData.status === 'error') {
+    document.getElementById('emailTable').innerHTML =
+      `<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--accent-red)"></i><div style="color:var(--accent-red);">${emailData.error}</div></div>`;
+    return;
+  }
+
+  document.getElementById('email-summary').textContent =
+    `${emailData.total_analyzed} analizados · ${emailData.suspicious_count} sospechosos`;
+
+  document.getElementById('st-emails').textContent = emailData.suspicious_count;
+
+  const emails = emailData.emails || [];
+  if (!emails.length) {
+    document.getElementById('emailTable').innerHTML = '<div class="empty-state"><div>Sin emails para mostrar</div></div>';
+    return;
+  }
+
+  // Ordenar por score descendente
+  emails.sort((a, b) => b.risk_score - a.risk_score);
+
+  document.getElementById('emailTable').innerHTML = `
+    <table class="cyber-table">
+      <thead><tr><th>Asunto</th><th>Remitente</th><th>Fecha</th><th>Score</th><th>Severidad</th><th>Indicadores</th><th>Detalle</th></tr></thead>
+      <tbody>${emails.map(e => `
+        <tr>
+          <td style="max-width:200px; font-size:0.82rem;">${escHtml(e.subject)}</td>
+          <td class="mono" style="font-size:0.75rem; max-width:180px; word-break:break-all;">${escHtml(e.from)}</td>
+          <td style="font-size:0.75rem; color:var(--text-muted);">${e.date.substring(0,16)}</td>
+          <td><span style="color:${e.risk_score > 30 ? 'var(--accent-red)' : e.risk_score > 10 ? 'var(--accent-orange)' : 'var(--accent-green)'}; font-weight:700;">${e.risk_score}</span></td>
+          <td>${severityBadge(e.severity)}</td>
+          <td style="font-size:0.75rem;">
+            ${e.header_issues.length ? `<span title="${e.header_issues[0]}">⚠️ SPF/DKIM</span> ` : ''}
+            ${e.suspicious_urls.length ? `<span>🔗 ${e.suspicious_urls.length} URL</span> ` : ''}
+            ${e.dangerous_attachments.length ? `<span>📎 Adjunto</span>` : ''}
+          </td>
+          <td>
+            <button class="btn-cyber btn-primary-cyber btn-sm-cyber" onclick='showEmailDetail(${JSON.stringify(e)})'>
+              <i class="fas fa-search"></i>
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ─────────────────────────────────────────────
+//  ACTIONS
+// ─────────────────────────────────────────────
+async function killProcess(pid) {
+  if (!confirm(`¿Terminar el proceso con PID ${pid}? Esta acción no se puede deshacer.`)) return;
+  const r = await fetch('/api/action/kill_process', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({pid})
+  });
+  const d = await r.json();
+  showToast(d.message, d.success ? 'success' : 'error');
+}
+
+async function quarantineFile(filepath) {
+  if (!confirm(`¿Mover a cuarentena?\n${filepath}`)) return;
+  const r = await fetch('/api/action/quarantine', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({filepath})
+  });
+  const d = await r.json();
+  showToast(d.message, d.success ? 'success' : 'error');
+}
+
+async function loadQuarantine() {
+  const r = await fetch('/api/quarantine/list');
+  const items = await r.json();
+
+  if (!items.length) {
+    document.getElementById('quarantineList').innerHTML =
+      '<div class="empty-state"><i class="fas fa-box-open"></i><div>Cuarentena vacía</div></div>';
+    return;
+  }
+
+  document.getElementById('quarantineList').innerHTML = `
+    <table class="cyber-table">
+      <thead><tr><th>Archivo</th><th>Ruta Original</th><th>Tamaño</th><th>Fecha</th><th>Acciones</th></tr></thead>
+      <tbody>${items.map(q => `
+        <tr>
+          <td class="mono">${q.filename}</td>
+          <td class="mono" style="font-size:0.75rem;">${escHtml(q.original_path)}</td>
+          <td>${q.size_kb} KB</td>
+          <td>${q.timestamp}</td>
+          <td>
+            <button class="btn-cyber btn-success-cyber btn-sm-cyber" onclick="restoreFile('${q.quarantine_path.replace(/'/g,"\\'")}')">
+              <i class="fas fa-undo"></i> Restaurar
+            </button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function restoreFile(qpath) {
+  if (!confirm('¿Restaurar este archivo a su ubicación original?')) return;
+  const r = await fetch('/api/action/restore', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({quarantine_path: qpath})
+  });
+  const d = await r.json();
+  showToast(d.message, d.success ? 'success' : 'error');
+  loadQuarantine();
+}
+
+async function generateReport() {
+  const r = await fetch('/api/report/generate', { method: 'POST' });
+  if (r.status === 400) { showToast('No hay datos para reportar. Ejecuta un escaneo primero.', 'warning'); return; }
+  const d = await r.json();
+  if (d.path) {
+    const filename = d.path.split('/').pop().split('\\').pop();
+    const link = document.createElement('a');
+    link.href = '/api/report/download/' + filename;
+    link.download = filename;
+    link.click();
+    showToast('Reporte generado y descargado', 'success');
+  }
+}
+
+async function clearResults() {
+  if (!confirm('¿Borrar todos los resultados del escaneo en memoria?')) return;
+  await fetch('/api/clear_results', { method: 'POST' });
+  scanData = null; emailData = null;
+  document.getElementById('st-score').textContent = '—';
+  document.getElementById('st-proc').textContent = '—';
+  document.getElementById('st-net').textContent = '—';
+  document.getElementById('st-files').textContent = '—';
+  document.getElementById('st-procs-total').textContent = '—';
+  document.getElementById('st-emails').textContent = '—';
+  document.getElementById('riskDisplay').innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;">Ejecuta un escaneo para ver el nivel de riesgo</div>';
+  document.getElementById('sysInfo').innerHTML = '<div class="empty-state" style="padding:20px;"><i class="fas fa-server"></i><div>Sin datos del sistema</div></div>';
+  document.getElementById('criticalFindings').innerHTML = '<div class="empty-state"><i class="fas fa-shield-check"></i><div>Sin hallazgos</div></div>';
+  document.getElementById('processTable').innerHTML = '<div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo</div></div>';
+  document.getElementById('networkTable').innerHTML = '<div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo</div></div>';
+  document.getElementById('filesTable').innerHTML = '<div class="empty-state"><i class="fas fa-magnifying-glass"></i><div>Ejecuta un escaneo</div></div>';
+  document.getElementById('emailTable').innerHTML = '<div class="empty-state"><i class="fas fa-envelope"></i><div>Configura y ejecuta el análisis</div></div>';
+  showToast('Resultados borrados', 'success');
+}
+
+async function loadLog() {
+  const r = await fetch('/api/log');
+  const d = await r.json();
+  const container = document.getElementById('logContainer');
+  if (!d.entries.length) {
+    container.innerHTML = '<div style="color:var(--text-muted);">Sin entradas en el log.</div>';
+    return;
+  }
+  container.innerHTML = d.entries.reverse().map(line => {
+    const cls = line.includes('SUCCESS') ? 'SUCCESS' : line.includes('ERROR') ? 'ERROR' : '';
+    return `<div class="log-entry ${cls}">${escHtml(line)}</div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────
+//  MODALS
+// ─────────────────────────────────────────────
+function showProcessDetail(p) {
+  document.getElementById('modalTitle').textContent = `Proceso: ${p.name}`;
+  document.getElementById('modalContent').innerHTML = `
+    <div class="detail-row"><span class="detail-key">PID</span><span class="detail-val mono">${p.pid}</span></div>
+    <div class="detail-row"><span class="detail-key">Ejecutable</span><span class="detail-val mono">${p.exe || 'N/A'}</span></div>
+    <div class="detail-row"><span class="detail-key">Usuario</span><span class="detail-val">${p.user || 'N/A'}</span></div>
+    <div class="detail-row"><span class="detail-key">CPU</span><span class="detail-val">${p.cpu}%</span></div>
+    <div class="detail-row"><span class="detail-key">Memoria</span><span class="detail-val">${p.memory}%</span></div>
+    <div class="detail-row"><span class="detail-key">Hash SHA256</span><span class="detail-val mono" style="font-size:0.72rem;">${p.hash}</span></div>
+    <div class="detail-row"><span class="detail-key">Severidad</span><span class="detail-val">${severityBadge(p.severity)}</span></div>
+    <div style="margin-top:12px;"><div class="cyber-label">Razones de Detección</div>
+      ${p.reasons.map(r => `<div style="padding:6px 10px; background:rgba(255,68,68,.08); border-left:2px solid var(--accent-red); margin-bottom:4px; font-size:0.82rem;">${escHtml(r)}</div>`).join('')}
+    </div>
+    <div style="margin-top:14px; display:flex; gap:8px;">
+      <button class="btn-cyber btn-danger-cyber" onclick="killProcess(${p.pid}); closeModalDirect();">
+        <i class="fas fa-skull"></i> Terminar Proceso
+      </button>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function showEmailDetail(e) {
+  document.getElementById('modalTitle').textContent = 'Análisis de Email';
+  document.getElementById('modalContent').innerHTML = `
+    <div class="detail-row"><span class="detail-key">Asunto</span><span class="detail-val">${escHtml(e.subject)}</span></div>
+    <div class="detail-row"><span class="detail-key">De</span><span class="detail-val mono">${escHtml(e.from)}</span></div>
+    <div class="detail-row"><span class="detail-key">Para</span><span class="detail-val mono">${escHtml(e.to)}</span></div>
+    <div class="detail-row"><span class="detail-key">Fecha</span><span class="detail-val">${e.date}</span></div>
+    <div class="detail-row"><span class="detail-key">Score</span><span class="detail-val" style="font-weight:700;">${e.risk_score}</span></div>
+    <div class="detail-row"><span class="detail-key">Severidad</span><span class="detail-val">${severityBadge(e.severity)}</span></div>
+    ${e.header_issues.length ? `
+      <div style="margin-top:12px;"><div class="cyber-label">Problemas de Cabecera (SPF/DKIM/DMARC)</div>
+        ${e.header_issues.map(h => `<div style="padding:6px 10px; background:rgba(255,68,68,.08); border-left:2px solid var(--accent-red); margin-bottom:4px; font-size:0.82rem;">${escHtml(h)}</div>`).join('')}
+      </div>` : ''}
+    ${e.phishing_indicators.length ? `
+      <div style="margin-top:12px;"><div class="cyber-label">Indicadores de Phishing</div>
+        ${e.phishing_indicators.map(i => `<div style="padding:6px 10px; background:rgba(255,215,0,.08); border-left:2px solid var(--accent-yellow); margin-bottom:4px; font-size:0.82rem;">${escHtml(i)}</div>`).join('')}
+      </div>` : ''}
+    ${e.dangerous_attachments.length ? `
+      <div style="margin-top:12px;"><div class="cyber-label">Adjuntos Peligrosos</div>
+        ${e.dangerous_attachments.map(a => `<div style="padding:6px 10px; background:rgba(255,140,0,.08); border-left:2px solid var(--accent-orange); margin-bottom:4px; font-size:0.82rem;">📎 ${escHtml(a.filename)} (${a.extension}) ${severityBadge(a.severity)}</div>`).join('')}
+      </div>` : ''}
+    ${e.suspicious_urls.length ? `
+      <div style="margin-top:12px;"><div class="cyber-label">URLs Sospechosas</div>
+        ${e.suspicious_urls.map(u => `<div style="padding:6px 10px; background:rgba(255,68,68,.06); border-left:2px solid var(--accent-red); margin-bottom:4px; font-size:0.77rem; word-break:break-all;"><span class="mono">${escHtml(u.url)}</span><br/><span style="color:var(--text-muted);">${u.reasons.join(', ')}</span></div>`).join('')}
+      </div>` : ''}`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'detailModal') closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('detailModal').classList.remove('open');
+}
+
+// ─────────────────────────────────────────────
+//  UTILS
+// ─────────────────────────────────────────────
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type = 'info') {
+  const colors = {
+    success: 'var(--accent-green)', error: 'var(--accent-red)',
+    warning: 'var(--accent-yellow)', info: 'var(--accent-cyan)'
+  };
+  const t = document.createElement('div');
+  t.style.cssText = `
+    position:fixed; bottom:24px; right:24px; z-index:9999;
+    background:var(--bg-panel); border:1px solid ${colors[type]};
+    color:${colors[type]}; padding:12px 20px; border-radius:8px;
+    font-size:0.85rem; font-weight:600; box-shadow:0 4px 20px rgba(0,0,0,.4);
+    animation: slideIn 0.3s ease;
+  `;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+</script>
+</body>
+</html>
